@@ -3,10 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'none';" />
   <title>Gerador de QR Code</title>
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Gerador de QR Code" />
+  <meta property="og:description" content="Cole um link, escolha a cor e baixe seu QR code em segundos. Grátis, sem cadastro, funciona no celular." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://victorafael26.github.io/qr-generator/" />
+  <meta property="og:image" content="https://victorafael26.github.io/qr-generator/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="pt_BR" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Gerador de QR Code" />
+  <meta name="twitter:description" content="Cole um link, escolha a cor e baixe seu QR code em segundos." />
+  <meta name="twitter:image" content="https://victorafael26.github.io/qr-generator/og-image.png" />
   <style>
     :root {
-      --color-selected: #1a1a2e;
       --radius: 16px;
       --gap: 20px;
     }
@@ -74,7 +90,7 @@
     }
 
     input[type="url"]:focus {
-      border-color: var(--color-selected);
+      border-color: #1a1a2e;
     }
 
     .color-section label {
@@ -93,7 +109,7 @@
       border-radius: 50%;
       border: 3px solid transparent;
       cursor: pointer;
-      transition: transform 0.15s, border-color 0.15s;
+      transition: transform 0.15s, box-shadow 0.15s;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -105,6 +121,32 @@
       border-color: #fff;
       box-shadow: 0 0 0 3px var(--swatch-color);
       transform: scale(1.1);
+    }
+
+    /* Preview do QR ao vivo */
+    #preview-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #preview-label {
+      font-size: 0.75rem;
+      color: #999;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    #preview-wrapper {
+      padding: 12px;
+      background: #fff;
+      border-radius: 10px;
+      border: 1.5px solid #eee;
+    }
+
+    #preview-wrapper canvas {
+      display: block;
     }
 
     button#gerar {
@@ -163,6 +205,7 @@
       font-size: 0.85rem;
       color: #c0392b;
       display: none;
+      margin-top: 6px;
     }
 
     .error-msg.visible {
@@ -197,6 +240,14 @@
       </div>
     </div>
 
+    <!-- Preview ao vivo -->
+    <div id="preview-section">
+      <span id="preview-label">Pré-visualização</span>
+      <div id="preview-wrapper">
+        <div id="preview-container"></div>
+      </div>
+    </div>
+
     <button id="gerar" type="button">Gerar e Baixar</button>
 
     <div id="resultado">
@@ -208,7 +259,6 @@
 
   </div>
 
-  <!-- qrcode.js via jsDelivr (MIT, sem dependências) -->
   <script
     src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"
     integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU"
@@ -225,9 +275,15 @@
       { label: 'Laranja',      color: '#b5430a' },
     ];
 
+    const PREVIEW_URL = 'https://exemplo.com';
+    const PREVIEW_SIZE = 160;
+    const QR_SIZE = 240;
+
     let selectedColor = PALETTE[0].color;
     let qrInstance = null;
+    let previewInstance = null;
 
+    // --- Paleta de cores ---
     const paletteEl = document.getElementById('palette');
 
     PALETTE.forEach(({ label, color }, i) => {
@@ -248,11 +304,34 @@
         btn.classList.add('selected');
         btn.setAttribute('aria-pressed', 'true');
         selectedColor = color;
+        renderPreview();
       });
 
       paletteEl.appendChild(btn);
     });
 
+    // --- Preview ao vivo ---
+    function renderPreview() {
+      const container = document.getElementById('preview-container');
+      container.innerHTML = '';
+      if (previewInstance) {
+        previewInstance.clear();
+        previewInstance = null;
+      }
+      previewInstance = new QRCode(container, {
+        text: PREVIEW_URL,
+        width: PREVIEW_SIZE,
+        height: PREVIEW_SIZE,
+        colorDark: selectedColor,
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.L,
+      });
+    }
+
+    // Renderiza preview inicial assim que a biblioteca carrega
+    renderPreview();
+
+    // --- Gerar QR real e baixar ---
     document.getElementById('gerar').addEventListener('click', () => {
       const input = document.getElementById('url-input');
       const errorMsg = document.getElementById('error-msg');
@@ -287,8 +366,8 @@
 
       qrInstance = new QRCode(container, {
         text: url,
-        width: 240,
-        height: 240,
+        width: QR_SIZE,
+        height: QR_SIZE,
         colorDark: selectedColor,
         colorLight: '#ffffff',
         correctLevel: QRCode.CorrectLevel.M,
