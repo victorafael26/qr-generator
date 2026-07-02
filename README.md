@@ -17,3 +17,7 @@ Mobile-first QR code generator. Paste a link, pick a color, and download your QR
 - Auto-downloads as PNG on generation
 - Works on iOS Safari and Android Chrome
 - Zero install, zero backend
+
+## License
+
+MIT — see [LICENSE](LICENSE).
